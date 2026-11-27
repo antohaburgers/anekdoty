@@ -41,24 +41,35 @@ jobs:
     needs: [simulation, mobile]
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write
       pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
         with:
-          enablement: true
-      - name: Подготовить игру
+          fetch-depth: 0
+      - name: Опубликовать проверенную версию в GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir public
-          cp -R index.html manifest.webmanifest sw.js game .nojekyll public/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - id: publish
-        uses: actions/deploy-pages@v4
-
+          git push origin "HEAD:refs/heads/gh-pages"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Проверить раздачу текущей версии с публичного адреса
+        run: |
+          python - <<'PYTHON'
+          import os, time, urllib.request
+          from pathlib import Path
+          owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
+          url = f"https://{owner}.github.io/{repo}/"
+          for attempt in range(35):
+              try:
+                  for name in ["index.html","sw.js","game/ui.js"]:
+                      with urllib.request.urlopen(url + name + "?version=" + os.environ["GITHUB_SHA"], timeout=10) as response:
+                          assert response.read() == Path(name).read_bytes(), name
+                  print("Проверена публикация", url)
+                  break
+              except (OSError, AssertionError) as error:
+                  print("Ожидание публикации", attempt + 1, error, flush=True)
+                  time.sleep(8)
+          else:
+              raise SystemExit("На публичном адресе не появилась проверенная версия")
+          PYTHON

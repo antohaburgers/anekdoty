@@ -9,12 +9,12 @@ export function world(seed,legacy={points:0,up:[0,0,0,0,0,0]}){const w={version:
  log(w,'Основано поселение. Русы ведают.','Основание');return w}
 export function endWorld(w){if(!w.people.length&&!w.dead){w.dead=true;w.battle=null;w.legacy.points+=1+w.stage+w.wins;log(w,'Русы недостаточно ведали. Род оставил наследие.','Наследие')}}
 export function advance(w,seconds,offline=false){if(w.dead)return;let remaining=seconds;
- while(remaining>.000001&&!w.dead){if(w.battle){if(offline)break;const dt=Math.min(.25,remaining);battleStep(w,dt);remaining-=dt;endWorld(w);continue}
+ while(remaining>.000001&&!w.dead){if(w.battle){if(offline||w.battle.awaiting)break;const dt=Math.min(.25,remaining);battleStep(w,dt);remaining-=dt;endWorld(w);continue}
  const quantum=offline?balance.offlineBatch:cfg.needsStep;
  const start=w.time,boundary=(Math.floor(start/quantum)+1)*quantum,dt=Math.min(remaining,boundary-start);w.time+=dt;remaining-=dt;
  const worked=(Math.floor(w.time/cfg.needsStep)-Math.floor(start/cfg.needsStep))*cfg.needsStep;
  if(worked>0){economy(w,worked,offline);w.buffs=w.buffs.filter(b=>b.end>w.time);if(w.time%60===0){const before=w.people.length;familyDay(w,offline);if(rand(w)<.65)event(w);development(w);assign(w);log(w,'В поселении '+w.people.length+' душ ('+(w.people.length-before>=0?'+':'')+(w.people.length-before)+'), пищи '+Math.floor(w.res.пища)+', ведения '+Math.floor(w.res.ведение)+'.','Итоги дня');if(w.time/60===w.nextRaid-1)log(w,'Дозор заметил следы. До набега один день.','Дозор')}
- endWorld(w);if(!w.dead&&w.time>=w.nextRaid*60)startRaid(w)}
+ endWorld(w);if(!w.dead&&w.time>=w.nextRaid*60){startRaid(w);if(offline)w.battle.awaiting=true}}
  }}
 export function away(w,now=Date.now()){const delta=Math.max(0,Math.min(cfg.offline,(now-w.saved)/1000));if(w.speed&&delta>1)advance(w,delta*w.speed,true);w.saved=now;return delta}
 export function upgrade(w,i){if(!w.dead||!legacies[i]||w.legacy.points<1+w.legacy.up[i])return false;w.legacy.points-=1+w.legacy.up[i];w.legacy.up[i]++;return true}
