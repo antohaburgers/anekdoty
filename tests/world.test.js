@@ -11,3 +11,31 @@ test('Восемь часов офлайн, остановка у боя и па
 test('Развитие, события и наследие',()=>{const w=world(5);assert.ok(events.length>=40);while(w.people.length<55)citizen(w);for(const k in w.res)w.res[k]=1000;for(let i=0;i<3;i++){development(w);assert.equal(w.stage,i+1);tech[i].forEach(t=>build(w,t,30,40))}event(w);for(const p of [...w.people])death(w,p,'Конец');endWorld(w);assert.ok(w.dead);assert.ok(upgrade(w,0));assert.equal(world(6,w.legacy).people.length,22)});
 test('1000 суток с автономными боями и возрождением при гибели',()=>{let w=world(701),days=0,raids=0,worlds=1;while(days<1000){let before=Math.floor(w.time/60);advance(w,60);days+=Math.floor(w.time/60)-before;assert.ok(Object.values(w.res).every(n=>Number.isFinite(n)&&n>=0));if(w.dead){raids+=w.raids;w=world(701+worlds++,w.legacy)}}console.log('1000 игровых суток, миров:',worlds,'набегов:',raids+w.raids);assert.ok(raids+w.raids>80)});
 test('Симуляция 200 и 500 жителей',()=>{for(const n of [200,500]){const w=world(9);while(w.people.length<n)citizen(w);w.res.пища=10000;assign(w);const start=performance.now();advance(w,300);const t=performance.now()-start;console.log(n,'жителей, 5 дней:',t.toFixed(1),'мс');assert.ok(t<4000);assert.ok(w.people.every(p=>Number.isFinite(p.x)))}});
+
+test('Один мир доживает до 1000 суток с помощью накопленных даров',()=>{
+let w=world(202),start=Date.now(),days=0;while(!w.dead&&w.time<60000&&Date.now()-start<30000){
+ if(w.battle){
+   for(const p of [...w.powers]){
+    if(['Перун','Чернобог'].includes(p.god)&&w.battle.units.some(u=>u.side&&u.hp>0&&!u.fled))use(w,p.id);
+    else if(p.god==='Род'&&w.people.length<70)use(w,p.id);
+    else if(p.god==='Мокошь'&&w.battle.units.some(u=>!u.side&&u.hp<u.max*.7))use(w,p.id);
+   }
+   advance(w,1);
+ }else{
+   if(Math.floor(w.time/60)!==days){
+    days=Math.floor(w.time/60);
+    let budget=12;while(budget-->0&&w.res.вера>=10&&w.powers.filter(p=>p.god==='Перун').length<120&&w.spins<30000){
+      const i=w.powers.length;spin(w);for(const p of w.powers.slice(i)){if(!['Перун','Чернобог'].includes(p.god)&&(p.god!=='Род'||w.people.length<65))use(w,p.id)}
+    }
+   }advance(w,5)
+ }
+ if(w.people.length>800)break
+
+}
+assert.ok(!w.dead&&w.time>=60000);
+assert.equal(w.stage,3);
+assert.ok(w.raids>=100);
+assert.ok(Object.values(w.res).every(v=>Number.isFinite(v)&&v>=0));
+assert.deepEqual(decode(JSON.stringify(w)).res,w.res);
+console.log('Один мир, 1000 суток:',w.raids,'набегов,',w.wins,'побед,',w.people.length,'жителей, эпоха IV');
+});
