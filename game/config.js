@@ -18,3 +18,6 @@ export const has=(w,type)=>w.buildings.some(b=>b.type===type);
 export const buff=(w,god)=>w.buffs.filter(b=>b.god===god&&b.end>w.time).reduce((a,b)=>Math.max(a,b.power),0);
 export const age=(w,p)=>Math.floor((w.time-p.born)/(cfg.day*cfg.year));
 
+export const balance={houseWood:18,houseStone:6,buildEffort:8,blessingFaith:5,blessingSeconds:120,upgradeGold:25,upgradeWood:12,offlineBatch:20,spinSeconds:120,legendSeconds:300,raidReward:{пища:18,железо:5,вера:16,ведение:7,золото:9}};
+export function level(w,type){return w.buildings.reduce((n,b)=>b.type===type?Math.max(n,b.level||1):n,0)}
+export function capacity(w){return w.buildings.reduce((n,b)=>n+(b.type==='Изба'?cfg.houseSize+(b.level||1)-1:0),0)}

@@ -36,7 +36,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/web/anekdoty"
           cp -R index.html manifest.webmanifest sw.js game "$RUNNER_TEMP/web/anekdoty/"
           python3 -m http.server 8173 --directory "$RUNNER_TEMP/web" > /tmp/rusy-server.log 2>&1 &
-          node tests/mobile.cjs
+          GAME_HTTP_PID=$! node tests/mobile.cjs
   publish:
     needs: [simulation, mobile]
     runs-on: ubuntu-24.04
