@@ -1,0 +1,64 @@
+name: Русы — испытания и публикация
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rusy-pages
+  cancel-in-progress: false
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+  mobile:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false playwright@1.55.0
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Проверка мобильной игры и офлайн-загрузки
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/web/anekdoty"
+          cp -R index.html manifest.webmanifest sw.js game "$RUNNER_TEMP/web/anekdoty/"
+          python3 -m http.server 8173 --directory "$RUNNER_TEMP/web" > /tmp/rusy-server.log 2>&1 &
+          node tests/mobile.cjs
+  publish:
+    needs: [simulation, mobile]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Подготовить игру
+        run: |
+          mkdir public
+          cp -R index.html manifest.webmanifest sw.js game .nojekyll public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: publish
+        uses: actions/deploy-pages@v4
+
