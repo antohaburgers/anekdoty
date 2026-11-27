@@ -1,0 +1,51 @@
+name: Chimera joke
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/chimera.yml'
+      - 'joke.json'
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng ffmpeg
+          rustup update stable
+      - name: Build Chimera
+        run: |
+          git clone --depth 1 https://github.com/jamesondh/chimera-vocal-synth.git /tmp/chimera
+          cd /tmp/chimera
+          git rev-parse HEAD
+          cargo +stable build --release -p chimera-cli
+      - name: Render dialogue
+        run: |
+          mkdir -p output
+          python3 - <<'PY'
+          import json, subprocess, pathlib
+          root = pathlib.Path('output')
+          binary = '/tmp/chimera/target/release/chimera'
+          voices = {'narrator': ('male', 0.88), 'husband': ('male', 1.15), 'wife': ('female', 1.05)}
+          files = []
+          for i, line in enumerate(json.load(open('joke.json'))):
+              body, pitch = voices[line['role']]
+              ipa = subprocess.check_output(['espeak-ng', '-q', '-v', 'ru', '--ipa', line['text']], text=True).strip()
+              print(line['role'], ipa, flush=True)
+              raw = root / f'raw{i}.wav'
+              out = root / f'line{i}.wav'
+              subprocess.run([binary, 'render', 'speech', str(raw), ipa, body], check=True)
+              subprocess.run(['ffmpeg','-y','-i',str(raw),'-af',f'asetrate={round(48000*pitch)},aresample=48000,atempo={1/pitch},loudnorm=I=-19:TP=-2:LRA=11','-ar','48000','-ac','1',str(out)],check=True)
+              files.append(out.name)
+          (root/'concat.txt').write_text(''.join("file '"+f+"'\n" for f in files))
+          subprocess.run(['ffmpeg','-y','-f','concat','-safe','0','-i',str(root/'concat.txt'),'-c:a','pcm_s16le',str(root/'joke.wav')],check=True)
+          subprocess.run(['ffmpeg','-y','-i',str(root/'joke.wav'),'-c:a','libmp3lame','-q:a','2',str(root/'joke.mp3')],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chimera-test
+          path: output/
