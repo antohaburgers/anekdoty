@@ -40,7 +40,9 @@ export function startRaid(w){
   for(let i=0;i<Math.max(2,intel.count-(w.scout||0));i++){
     const boss=intel.boss&&i===0, index=boss?4:i%4===2?2:0;
     const power=Math.min(2.3,.95+w.stage*.12+w.raids*.023);
-    units.push(unit(w,1,boss?'Князь Чешуя':intel.foe,index,null,power));
+    const enemy=unit(w,1,boss?'Князь Чешуя':intel.foe,index,null,power);
+    if(intel.boss){enemy.delay*=1.26;enemy.speed*=.77;enemy.max*=1.3;enemy.hp=enemy.max}
+    units.push(enemy);
   }
   w.scout=0;
   w.battle={...intel,units,elapsed:0,speed:1,ready:true,formation:0,fx:[],used:[]};
@@ -49,10 +51,11 @@ export function startRaid(w){
 export function beginBattle(w,formation=w.battle?.formation||0){
   const b=w.battle;if(!b?.ready&&!b?.awaiting)return false;
   b.ready=false;b.awaiting=false;b.formation=formation;b.speed=1;
-  b.units.filter(u=>!u.side).forEach((u,i)=>{
+  const allies=b.units.filter(u=>!u.side);
+  allies.forEach((u,i)=>{
     const rear=u.range>12;
     u.x=(rear?12:22)+(formation===1?3:formation===2?-3:0);
-    u.y=24+i*52/Math.max(1,b.units.filter(a=>!a.side).length-1);
+    u.y=24+i*52/Math.max(1,allies.length-1);
     if(formation===0){u.armor+=3;u.speed*=.83}
     if(formation===1){u.armor=Math.max(0,u.armor-2);u.atk*=1.25}
     if(formation===2){u.armor+=level(w,'Частокол')+level(w,'Каменные укрепления')+1;if(rear)u.range+=7}

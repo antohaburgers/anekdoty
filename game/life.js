@@ -101,6 +101,7 @@ function deliver(w,p,t) {
   if(c.weapon){
     const owner=w.people.find(i=>i.id===c.weapon);
     if(owner&&owner.inventory.length<2){owner.inventory.push(owner.inventory.length?'Броня':'Оружие');story(w,owner,'Получил снаряжение из кузницы');signal(w,owner,'Новое снаряжение','forge')}
+    else {add(w,'железо',2);add(w,'древесина',1)}
   }else {
     add(w,c.key,c.amount);
     if(c.iron) add(w,'железо',c.iron);
@@ -166,7 +167,8 @@ function work(w,p,t,people) {
     if(other){
       p.relations??={};const score=p.relations[other.id]||0;
       const dispute=rand(w)<.12; p.relations[other.id]=clamp(score+(dispute?-2:2),-15,40);
-      p.mood=clamp(p.mood+(dispute?-3:4));if(age(w,p)<18&&age(w,other)>=18)p.knowledge+=.4;
+      p.mood=clamp(p.mood+(dispute?-3:4));if(age(w,p)<18&&age(w,other)>=18){p.knowledge+=.4;add(w,'ведение',.4)}
+      if(p.partner===other.id&&score<10&&score+2>=10){story(w,p,'Сблизился с '+other.name);signal(w,p,'Родственная душа')}
       if(score<6&&p.relations[other.id]>=6){story(w,p,'Подружился с '+other.name);signal(w,p,'Подружились')}
       else if(dispute&&p.id%4===0)signal(w,p,'Поспорили');
     }else p.mood=clamp(p.mood+1);

@@ -318,6 +318,7 @@ function villager(g,x,y,p,t,idx,enemy=false,battle=false,staticPose=false) {
     rect(g,x+3,yy-7,5,4,color);rect(g,x+3,yy-5,5,1,'#624b37');
   }
   if(p.special?.startsWith('bear')){rect(g,x-3,yy-12,2,2,'#865d3a');rect(g,x+1,yy-12,2,2,'#865d3a')}
+  if(activity==='Общается'&&Math.sin(t*2+idx)>.2){rect(g,x-3,yy-16,6,3,'#d3c69d');rect(g,x-2,yy-13,2,1,'#d3c69d');for(const dx of [-2,0,2])rect(g,x+dx,yy-15,1,1,'#705b48')}
   if(working&&/куёт|рубит|строит/i.test(activity)&&motion>.2){
     rect(g,x-6,yy-6,1,2,'#ecc574');rect(g,x-9,yy-9,1,1,'#e6a649');
   }
@@ -480,7 +481,7 @@ export function mountMap(canvas,getWorld,onPick) {
     const progress=(time%60)/60,night=Math.max(0,Math.cos((progress-.78)*Math.PI*2));
     if(night>0){
       g.globalAlpha=night*.39;rect(g,0,0,W,H,'#172c49');g.globalAlpha=1;
-      if(!battle)for(const b of w.buildings||[])if(b.type==='Костёр'){
+      if(!battle)for(const b of w.buildings||[])if(b.type==='Изба'&&!b.damage&&night>.45){rect(g,X(b.x)+3,Y(b.y)-14,2,2,'#e6b76c')}else if(b.type==='Костёр'){
         const x=X(b.x),y=Y(b.y);
         const glow=g.createRadialGradient(x,y,1,x,y,17);
         glow.addColorStop(0,'rgba(255,176,71,.33)');glow.addColorStop(1,'rgba(255,176,71,0)');
