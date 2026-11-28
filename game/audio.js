@@ -2,6 +2,18 @@
 let enabled = true;
 let context;
 let master;
+let buses;
+let channelName='effects';
+let musicAt=0;
+let lastWork=-1;
+const volumes={music:.25,ambient:.8,effects:.8};
+export function setVolumes(settings){
+  for(const key of Object.keys(volumes)){
+    const value=settings[key];
+    if(Number.isFinite(value))volumes[key]=Math.max(0,Math.min(1,value));
+    if(buses)buses[key].gain.setTargetAtTime(volumes[key],context.currentTime,.025);
+  }
+}
 let noise;
 let ambientAt = 0;
 let lastClash = -Infinity;
@@ -16,6 +28,7 @@ function unlock() {
       master = context.createGain();
       master.gain.value = 0.32;
       master.connect(context.destination);
+      buses=Object.fromEntries(Object.entries(volumes).map(([name,v])=>{const bus=context.createGain();bus.gain.value=v;bus.connect(master);return [name,bus]}));
       noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
       const channel = noise.getChannelData(0);
       for (let i = 0; i < channel.length; i++) channel[i] = Math.random() * 2 - 1;
@@ -44,7 +57,7 @@ function envelope(start, length, volume, attack) {
   gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(volume, start + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-  gain.connect(master);
+  gain.connect(buses[channelName]);
   return gain;
 }
 
@@ -93,6 +106,11 @@ export function sound(name) {
   if (!context && typeof navigator !== 'undefined' && navigator.userActivation?.isActive) unlock();
   if (context?.state !== 'running') return;
   switch (name) {
+    case 'chop':
+    case 'build':
+      rustle(0,.09,.19,620,'bandpass');tone(93,46,0,.1,.14,'triangle');break;
+    case 'forge':bell(830,0,.35,.14);break;
+    case 'rare': [262,392,523,659].forEach((n,i)=>bell(n,i*.15,.7,.13));break;
     case 'spin':
       rustle(0, 0.72, 0.18, 1600, 'bandpass', 0.1);
       for (let i = 0; i < 10; i++) tone(155 + i * 9, 65, i * 0.052, 0.063, 0.16, 'triangle');
@@ -129,9 +147,18 @@ export function sound(name) {
 export function ambience(world) {
   if (!enabled || !world || context?.state !== 'running' || document.hidden || world.speed === 0) return;
   const now = context.currentTime;
+  if(now>=musicAt){
+    channelName='music';
+    [110,165,220,196].forEach((pitch,index)=>tone(pitch,pitch,index*.68,1.7,.095,'sine',.32));
+    musicAt=now+7;
+    channelName='effects';
+  }
+  const work=world.signals?.findLast(s=>['chop','build','forge','rare'].includes(s.kind)&&s.at>lastWork);
+  if(work){lastWork=work.at;sound(work.kind)}
   if (now < ambientAt) return;
   ambientAt = now + 2 + Math.random() * 2;
   if (world.battle?.units?.length) { sound('battle'); return; }
+  channelName='ambient';
   rustle(0, 2.5, 0.085, 1150, 'bandpass', 0.55);
   const hour = ((world.time || 0) / 60) % 1;
   if (hour < 0.68 && Math.random() < 0.67) {
@@ -146,4 +173,5 @@ export function ambience(world) {
     bell(825, 0.46, 0.33, 0.1);
     bell(825, 0.95, 0.33, 0.08);
   }
+  channelName='effects';
 }

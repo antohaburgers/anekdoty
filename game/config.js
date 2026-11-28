@@ -12,7 +12,7 @@ export function rand(w){w.rng=(Math.imul(1664525,w.rng)+1013904223)>>>0;return w
 export const pick=(w,a)=>a[Math.floor(rand(w)*a.length)];
 export const clamp=(n,min=0,max=100)=>Math.min(max,Math.max(min,n));
 export const day=w=>Math.floor(w.time/cfg.day)+1;
-export function log(w,msg,cat='События'){w.log.push({d:day(w),msg,cat});if(w.log.length>1200)w.log.shift();w.revision++}
+export function log(w,msg,cat='События',detail={}){w.log.push({d:day(w),msg,cat,...detail});if(w.log.length>1200)w.log.shift();w.revision++}
 export function add(w,key,n){w.res[key]=Math.max(0,w.res[key]+n)}
 export const has=(w,type)=>w.buildings.some(b=>b.type===type);
 export const buff=(w,god)=>w.buffs.filter(b=>b.god===god&&b.end>w.time).reduce((a,b)=>Math.max(a,b.power),0);

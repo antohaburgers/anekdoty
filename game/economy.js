@@ -9,7 +9,7 @@ export function assign(w){
  const hungry=w.res.пища<n*3||w.priority==='Пропитание';
  const feasible=['Земледелец','Лесоруб','Каменотёс','Волхв','Строитель','Охотник','Рыбак','Ведун','Лекарь',...(has(w,'Кузница')?['Кузнец']:[]),...(has(w,'Квасоварня')?['Квасовар']:[])];
  while(slots.length<ranked.length)slots.push(...feasible,...(hungry?['Земледелец','Рыбак','Охотник']:[]),...(w.priority==='Зодчество'?['Лесоруб','Строитель']:[]),...(w.priority==='Ведение'?['Ведун','Волхв']:[]));
- for(const p of ranked){let index=p.traits.includes('Потомственный кузнец')?slots.indexOf('Кузнец'):-1;if(index<0)index=slots.slice(0,ranked.length).indexOf(p.job);if(index<0)index=0;p.job=slots.splice(index,1)[0]}
+ for(const p of ranked){if(p.special==='bear'){p.job='Ведун';continue}if(p.special==='lizard'){p.job='Квасовар';continue}let index=p.traits.includes('Потомственный кузнец')?slots.indexOf('Кузнец'):-1;if(index<0)index=slots.slice(0,ranked.length).indexOf(p.job);if(index<0)index=0;p.job=slots.splice(index,1)[0]}
 }
 const destinations={Земледелец:[70,65],Охотник:[23,32],Рыбак:[80,57],Лесоруб:[28,35],Каменотёс:[32,70],Кузнец:[55,42],Строитель:[41,53],Квасовар:[58,49],Дружинник:[57,68],Ведун:[50,48],Волхв:[50,48],Лекарь:[42,50]};
 const acts=['Возделывает поле','На охоте','Ловит рыбу','Рубит лес','Добывает камень','Куёт оружие','Строит','Варит квас','Тренируется','Ведает','Молится','Лечит'];
